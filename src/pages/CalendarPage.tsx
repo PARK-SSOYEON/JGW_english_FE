@@ -223,13 +223,12 @@ export default function CalendarPage() {
         </div>
 
         {/* 대시보드: 넓은 화면은 검색 | 캘린더 | 자습 중, 중간 화면은 캘린더 | (검색, 자습 중) */}
-        <div className="grid gap-4 items-start grid-cols-1 lg:grid-cols-2
+                <div className="grid gap-4 items-start grid-cols-1
                         xl:grid-cols-[minmax(0,1fr)_280px]
                         min-[1800px]:grid-cols-[260px_minmax(0,1fr)_270px]">
 
-          <div className="min-w-0 lg:col-span-2 xl:col-span-1
-                          xl:col-start-1 xl:row-start-1 xl:row-span-2
-                          min-[1800px]:col-start-2 min-[1800px]:row-span-1">
+          <div className="min-w-0 xl:col-start-1 xl:row-start-1
+                          min-[1800px]:col-start-2">
             <div className="grid grid-cols-1 sm:grid-cols-7 gap-2">
               {weekDates.map(({ date, dow, label }) => {
                 const isToday = date === todayStr
@@ -297,28 +296,34 @@ export default function CalendarPage() {
             </div>
           </div>
 
-          <div className="min-w-0 xl:col-start-2 xl:row-start-1 min-[1800px]:col-start-1">
-            <SearchPanel
-                request={searchRequest}
-                refreshKey={refreshKey}
-                focusId={focusId}
-                onFocus={setFocusId}
-                onStartStudy={(studentId, name, scheduleId) => startStudy(studentId, name, scheduleId)}
-                onEndStudy={(logId, name) => endStudy(logId, name)}
-                onCompleteRetest={(id, name) => setStatus(id, 'completed', `${name} 재시험 완료 처리!`)}
-                onChanged={refreshAll}
-            />
-          </div>
+                    {/* 사이드: xl에서는 한 컬럼(검색 아래 자습 중), 1800px 이상에서는 풀어서 양쪽으로 분리 */}
+          <div className="flex flex-col gap-4 min-w-0
+                          xl:col-start-2 xl:row-start-1
+                          min-[1800px]:contents">
 
-          <div className="min-w-0 xl:col-start-2 xl:row-start-2 min-[1800px]:col-start-3 min-[1800px]:row-start-1">
-            <LiveStudyPanel
-                logs={activeLogs}
-                finishedLogs={finishedLogs}
-                loading={logsLoading}
-                focusId={focusId}
-                onEnd={(log) => endStudy(log.id, log.student_name)}
-                onEditTime={setEditLog}
-            />
+            <div className="min-w-0 min-[1800px]:col-start-1 min-[1800px]:row-start-1">
+              <SearchPanel
+                  request={searchRequest}
+                  refreshKey={refreshKey}
+                  focusId={focusId}
+                  onFocus={setFocusId}
+                  onStartStudy={(studentId, name, scheduleId) => startStudy(studentId, name, scheduleId)}
+                  onEndStudy={(logId, name) => endStudy(logId, name)}
+                  onCompleteRetest={(id, name) => setStatus(id, 'completed', `${name} 재시험 완료 처리!`)}
+                  onChanged={refreshAll}
+              />
+            </div>
+
+            <div className="min-w-0 min-[1800px]:col-start-3 min-[1800px]:row-start-1">
+              <LiveStudyPanel
+                  logs={activeLogs}
+                  finishedLogs={finishedLogs}
+                  loading={logsLoading}
+                  focusId={focusId}
+                  onEnd={(log) => endStudy(log.id, log.student_name)}
+                  onEditTime={setEditLog}
+              />
+            </div>
           </div>
         </div>
 
