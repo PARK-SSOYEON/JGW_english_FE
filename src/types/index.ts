@@ -64,6 +64,7 @@ export interface StudyLog {
   student_school?: string
   student_grade?: number
   schedule_id: number | null
+  event_id?: number | null    // 자습왕 이벤트 자습이면 이벤트 id
   log_date: string
   start_time: string
   end_time: string | null
@@ -105,3 +106,26 @@ export interface Admin {
 }
 
 export type AdminRole = 'admin' | 'super'
+
+// 자습왕 이벤트
+export interface StudyEvent {
+  id: number
+  name: string
+  start_date: string
+  end_date: string
+  note: string | null
+  student_count?: number
+  created_at: string
+}
+
+export interface StudyRankingRow {
+  student_id: number
+  student_name: string
+  school: string
+  school_type: 'high' | 'middle'
+  grade: number
+  total_minutes: number
+  today_minutes: number
+  days: number
+  is_live: boolean
+}

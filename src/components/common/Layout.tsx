@@ -8,8 +8,9 @@ const NAV = [
     { to: '/',              label: '주간 캘린더', icon: '📅' },
     { to: '/weekly',        label: '주차별 현황', icon: '📋' },
     { to: '/classes',       label: '반별 조회',   icon: '🏫' },
-    { to: '/warned',        label: '경고 대상자', icon: '⚠️' },
+    { to: '/study-king',    label: '자습왕',      icon: '🏆' },
     { to: '/manage',        label: '학생 관리',   icon: '✏️' },
+    { to: '/warned',        label: '경고 대상자', icon: '⚠️' },
     { to: '/notifications', label: '알림',        icon: '🔔' },
 ]
 

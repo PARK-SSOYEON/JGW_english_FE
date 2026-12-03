@@ -5,6 +5,7 @@ import { useToast } from '../components/common/Toast'
 import { DOW_LABELS, SCHOOL_OPTIONS } from '../lib/utils'
 import Modal from '../components/common/Modal'
 import { useSeason } from '../hooks/useSeason'
+import StudyEventsTab from '../components/admin/StudyEventsTab'
 
 const schoolType = (school?: string) => {
   if (school === 'middle') return '중학교'
@@ -13,7 +14,7 @@ const schoolType = (school?: string) => {
 }
 
 export default function AdminPage() {
-  const [tab, setTab] = useState<'admins' | 'classes' | 'seasons'>('admins')
+  const [tab, setTab] = useState<'admins' | 'classes' | 'seasons' | 'events'>('admins')
   const [admins,  setAdmins]  = useState<Admin[]>([])
   const [classes, setClasses] = useState<Class[]>([])
   const [seasons, setSeasons] = useState<Season[]>([])
@@ -165,6 +166,7 @@ export default function AdminPage() {
             ['admins',  '관리자 관리'],
             ['classes', '반 관리'],
             ['seasons', '시즌 관리'],
+            ['events',  '자습왕 이벤트'],
           ] as const).map(([key, label]) => (
               <button key={key} onClick={() => setTab(key)}
                       className={`px-4 py-2 text-sm rounded-lg transition-colors ${
@@ -271,6 +273,9 @@ export default function AdminPage() {
               </div>
             </div>
         )}
+
+        {/* 자습왕 이벤트 탭 */}
+        {tab === 'events' && <StudyEventsTab/>}
 
         {/* 관리자 등록/수정 모달 */}
         {adminModal && (

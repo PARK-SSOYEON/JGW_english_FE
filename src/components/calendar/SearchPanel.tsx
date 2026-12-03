@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import api from '../../lib/api'
-import { StudentDetail } from '../../types'
+import { StudentDetail, StudyEvent } from '../../types'
 import { formatDate, formatTime, minutesToHM } from '../../lib/utils'
 import { useToast } from '../common/Toast'
 import { useSeason } from '../../hooks/useSeason'
@@ -35,6 +35,25 @@ export default function SearchPanel({
     const [attendPurpose, setAttendPurpose] = useState<'study' | 'retest' | 'general'>('general')
     const toast = useToast()
     const { season } = useSeason()
+    // 오늘 진행 중인 자습왕 이벤트 (없으면 null → 지금과 똑같이 보임)
+    const [event, setEvent] = useState<StudyEvent | null>(null)
+
+    useEffect(() => {
+        api.get<StudyEvent | null>('/study-events/active')
+            .then(({ data }) => setEvent(data || null))
+            .catch(() => setEvent(null))
+    }, [refreshKey])
+
+    const startEventStudy = async (st: StudentDetail) => {
+        if (!event) return
+        try {
+            await api.post('/study-logs/start', { student_id: st.id, event_id: event.id })
+            toast(`${st.name} 자습왕 자습 시작!`, 'success')
+            onChanged()
+        } catch (e: any) {
+            toast(e.response?.data?.error || '오류가 발생했습니다.', 'error')
+        }
+    }
 
     const search = async (name: string, keepFocus = false) => {
         if (!name.trim()) return
@@ -148,7 +167,7 @@ export default function SearchPanel({
                                 {log && (
                                     <div className="flex items-center justify-between gap-2 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
                           <span className="text-xs font-medium text-green-800 min-w-0">
-                            🟢 자습 중 · {formatTime(log.start_time)}~
+                            🟢 {log.event_id ? '자습왕 자습 중' : '자습 중'} · {formatTime(log.start_time)}~
                           </span>
                                         <button className="btn-danger btn-sm shrink-0 whitespace-nowrap" onClick={() => onEndStudy(log.id, st.name)}>
                                             자습 종료
@@ -194,7 +213,23 @@ export default function SearchPanel({
                                     </div>
                                 ))}
 
-                                {!log && st.studySchedules.length === 0 && st.retestSchedules.length === 0 && (
+                                {/* 자습왕 이벤트 기간: 강제자습이 남아 있으면 일반 자습은 막음 */}
+                                {event && !log && (
+                                    st.studySchedules.length > 0 ? (
+                                        <div className="rounded-lg border border-amber-300 bg-white px-3 py-2">
+                                            <p className="text-xs font-semibold text-gray-800">남은 강제자습이 있는 학생이에요</p>
+                                            <p className="text-[11px] text-gray-500 mt-0.5">
+                                                자습왕 자습은 시작할 수 없어요. 위의 강제자습으로 시작해 주세요.
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <button className="btn-success btn-sm w-full" onClick={() => startEventStudy(st)}>
+                                            자습 시작 <span className="font-normal opacity-80">· {event.name}</span>
+                                        </button>
+                                    )
+                                )}
+
+                                {!event && !log && st.studySchedules.length === 0 && st.retestSchedules.length === 0 && (
                                     <p className="text-xs text-gray-400">남은 자습·재시험이 없습니다.</p>
                                 )}
                             </div>

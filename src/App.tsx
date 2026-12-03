@@ -14,6 +14,7 @@ import AdminPage from './pages/AdminPage.tsx'
 import NotificationPage from './pages/NotificationPage'
 import RetestPage from './pages/RetestPage'
 import WeeklyPage from './pages/WeeklyPage'
+import StudyKingPage from './pages/StudyKingPage'
 import {SeasonProvider} from './hooks/useSeason'
 
 
@@ -35,6 +36,7 @@ function ProtectedRoutes() {
                 <Route path="/weekly" element={<WeeklyPage/>}/>
                 <Route path="/classes" element={<ClassesPage/>}/>
                 <Route path="/warned" element={<WarnedPage/>}/>
+                <Route path="/study-king" element={<StudyKingPage/>}/>
                 <Route path="/manage" element={<ManagePage/>}/>
                 <Route path="/notifications" element={<NotificationPage/>}/>
 

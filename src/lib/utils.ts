@@ -47,3 +47,9 @@ export function getWeekDates(start: string): string[] {
 
 export const SCHOOL_OPTIONS = ['유신고', '창현고'] as const
 export const GRADE_OPTIONS = [1, 2] as const
+
+// 학교급 + 학년 → '중3', '고1'
+export function gradeLabel(schoolType?: string | null, grade?: number | null) {
+  if (!grade) return ''
+  return `${schoolType === 'middle' ? '중' : '고'}${grade}`
+}

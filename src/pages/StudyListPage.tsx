@@ -428,6 +428,7 @@ function LogRow({ log, onDelete, onEnd, showDate }: {
           <div>
             <span className="font-medium text-gray-900">{log.student_name}</span>
             <span className="font-light text-xs ml-1">{schoolLabel(log.student_school, log.student_grade)}</span>
+            {log.event_id && <span className="badge-purple text-[10px] ml-1.5">자습왕</span>}
             <span className="text-xs text-gray-400 ml-2">
             {showDate && <span className="mr-1">{log.start_time.slice(0, 10)}</span>}
               {formatTime(log.start_time)} ~ {log.end_time ? formatTime(log.end_time) : '진행 중'}

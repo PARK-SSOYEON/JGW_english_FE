@@ -11,6 +11,13 @@ interface Props {
     onEditTime: (log: StudyLog) => void
 }
 
+// 강제자습 / 자습왕 구분
+function KindBadge({ log }: { log: StudyLog }) {
+    if (log.event_id) return <span className="badge-purple text-[10px] shrink-0">자습왕</span>
+    if (log.schedule_id) return <span className="badge-amber text-[10px] shrink-0">강제자습</span>
+    return null
+}
+
 function elapsedMinutes(start: string, now: number) {
     const t = new Date(start.replace(' ', 'T')).getTime()
     return Math.max(Math.floor((now - t) / 60000), 0)
@@ -50,6 +57,7 @@ export default function LiveStudyPanel({ logs, finishedLogs, loading, focusId, o
                                 <div className="flex items-center gap-2">
                                     <span className="w-2 h-2 rounded-full bg-success animate-pulse shrink-0"/>
                                     <span className="font-semibold text-gray-900 text-sm truncate">{log.student_name}</span>
+                                    <KindBadge log={log}/>
                                     <span className="ml-auto text-sm font-semibold text-green-700 tabular-nums">
                           {minutesToHM(elapsed)}
                         </span>
@@ -96,6 +104,7 @@ export default function LiveStudyPanel({ logs, finishedLogs, loading, focusId, o
                                      className={`py-2 ${focusId === log.student_id ? 'bg-primary-light/40 -mx-2 px-2 rounded' : ''}`}>
                                     <div className="flex items-center gap-2">
                                         <span className="font-medium text-gray-900 text-sm truncate">{log.student_name}</span>
+                                        <KindBadge log={log}/>
                                         <span className="ml-auto text-xs font-medium text-gray-600 tabular-nums">
                             {minutesToHM(log.actual_minutes || 0)}
                           </span>
