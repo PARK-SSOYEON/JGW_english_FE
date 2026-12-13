@@ -6,6 +6,7 @@ import { DOW_LABELS, SCHOOL_OPTIONS } from '../lib/utils'
 import Modal from '../components/common/Modal'
 import { useSeason } from '../hooks/useSeason'
 import StudyEventsTab from '../components/admin/StudyEventsTab'
+import { useSettings, setSettingsCache, closedDaysLabel, AcademySettings } from '../hooks/useSettings'
 
 const schoolType = (school?: string) => {
   if (school === 'middle') return '중학교'
@@ -14,7 +15,7 @@ const schoolType = (school?: string) => {
 }
 
 export default function AdminPage() {
-  const [tab, setTab] = useState<'admins' | 'classes' | 'seasons' | 'events'>('admins')
+  const [tab, setTab] = useState<'admins' | 'classes' | 'seasons' | 'events' | 'academy'>('admins')
   const [admins,  setAdmins]  = useState<Admin[]>([])
   const [classes, setClasses] = useState<Class[]>([])
   const [seasons, setSeasons] = useState<Season[]>([])
@@ -37,6 +38,50 @@ export default function AdminPage() {
   const [seasonEndDate,   setSeasonEndDate]   = useState('')
 
   const [classSchoolType, setClassSchoolType] = useState<'middle' | 'high'>('high')
+
+  // 학원 설정 (휴무일·자습시간). 시간은 화면에서 '시간' 단위로 입력, 저장은 분 단위
+  const { settings, loaded: settingsLoaded } = useSettings()
+  const closedDays = settings.closed_days
+  const [formClosedDays, setFormClosedDays] = useState<number[]>(settings.closed_days)
+  const [formHours, setFormHours] = useState({ f1: '', f2: '', late: '' })
+  const [savingSettings, setSavingSettings] = useState(false)
+
+  const resetSettingsForm = (s: AcademySettings) => {
+    setFormClosedDays(s.closed_days)
+    setFormHours({
+      f1:   String(s.study_minutes_f1 / 60),
+      f2:   String(s.study_minutes_f2 / 60),
+      late: String(s.study_minutes_late / 60),
+    })
+  }
+  useEffect(() => { if (settingsLoaded) resetSettingsForm(settings) }, [settingsLoaded])
+
+  const toggleClosedDay = (d: number) =>
+      setFormClosedDays((prev) => prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d].sort())
+
+  const saveSettings = async () => {
+    const toMinutes = (h: string) => Math.round(Number(h) * 60)
+    const minutes = { f1: toMinutes(formHours.f1), f2: toMinutes(formHours.f2), late: toMinutes(formHours.late) }
+    if (Object.values(minutes).some((m) => !Number.isFinite(m) || m <= 0 || m > 24 * 60))
+      return toast('자습 시간은 0보다 크고 24시간 이하로 입력해주세요.', 'error')
+    if (formClosedDays.length >= 7) return toast('모든 요일을 휴무일로 지정할 수는 없습니다.', 'error')
+    setSavingSettings(true)
+    try {
+      const { data } = await api.put<AcademySettings>('/settings', {
+        closed_days: formClosedDays,
+        study_minutes_f1: minutes.f1,
+        study_minutes_f2: minutes.f2,
+        study_minutes_late: minutes.late,
+      })
+      setSettingsCache(data)
+      resetSettingsForm(data)
+      toast('학원 설정 저장 완료', 'success')
+    } catch (e: any) {
+      toast(e.response?.data?.error || '저장 실패', 'error')
+    } finally {
+      setSavingSettings(false)
+    }
+  }
 
 
   const fetchAdmins  = async () => { try { const { data } = await api.get('/admins');  setAdmins(data)  } catch { toast('불러오기 실패', 'error') } }
@@ -167,6 +212,7 @@ export default function AdminPage() {
             ['classes', '반 관리'],
             ['seasons', '시즌 관리'],
             ['events',  '자습왕 이벤트'],
+            ['academy', '학원 설정'],
           ] as const).map(([key, label]) => (
               <button key={key} onClick={() => setTab(key)}
                       className={`px-4 py-2 text-sm rounded-lg transition-colors ${
@@ -277,6 +323,80 @@ export default function AdminPage() {
         {/* 자습왕 이벤트 탭 */}
         {tab === 'events' && <StudyEventsTab/>}
 
+        {/* 학원 설정 탭 */}
+        {tab === 'academy' && (
+            <div className="space-y-4">
+              <div className="card p-5">
+                <h3 className="font-semibold text-gray-900">학원 휴무일</h3>
+                <p className="text-xs text-gray-400 mt-0.5 mb-3">
+                  휴무일로 지정한 요일은 일정 등록 시 선택할 수 없고, 마감일이 휴무일이면 그 전날로 당겨집니다.
+                </p>
+                <div className="flex gap-1.5">
+                  {DOW_LABELS.map((d, dow) => {
+                    const on = formClosedDays.includes(dow)
+                    return (
+                        <button key={dow} type="button" onClick={() => toggleClosedDay(dow)}
+                                aria-pressed={on}
+                                className={`flex-1 py-2 rounded-lg text-sm border-2 transition-colors ${
+                                    on
+                                        ? 'bg-gray-700 border-gray-700 text-white font-semibold shadow-sm'
+                                        : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50'
+                                }`}>
+                          {d}
+                        </button>
+                    )
+                  })}
+                </div>
+                <div className="flex items-center justify-between mt-3">
+                  <p className="text-sm text-gray-600">
+                    선택: <span className="font-medium text-gray-900">{closedDaysLabel(formClosedDays)}</span>
+                  </p>
+                  <button type="button" onClick={() => setFormClosedDays([])}
+                          className={`btn-sm rounded-lg border-2 px-3 py-1 text-xs transition-colors ${
+                              formClosedDays.length === 0
+                                  ? 'bg-primary border-primary text-white font-semibold'
+                                  : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50'
+                          }`}>
+                    휴무일 없음
+                  </button>
+                </div>
+              </div>
+
+              <div className="card p-5">
+                <h3 className="font-semibold text-gray-900">자습 시간</h3>
+                <p className="text-xs text-gray-400 mt-0.5 mb-3">
+                  숙제X·시험X는 F 개수로 시간을 정하고, 지각은 F와 별도로 더해집니다. 바꾼 시간은 새로 등록하거나 사유를 바꾼 일정부터 적용됩니다.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {([
+                    ['f1',   'F 1개 (숙제X 또는 시험X)'],
+                    ['f2',   'F 2개 (숙제X + 시험X)'],
+                    ['late', '지각'],
+                  ] as const).map(([key, label]) => (
+                      <div key={key}>
+                        <label className="label">{label}</label>
+                        <div className="flex items-center gap-2">
+                          <input type="number" className="input" min={0.5} max={24} step={0.5}
+                                 value={formHours[key]}
+                                 onChange={(e) => setFormHours((h) => ({ ...h, [key]: e.target.value }))} />
+                          <span className="text-sm text-gray-500 shrink-0">시간</span>
+                        </div>
+                      </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex gap-2 justify-end">
+                <button className="btn-secondary" onClick={() => resetSettingsForm(settings)} disabled={savingSettings}>
+                  되돌리기
+                </button>
+                <button className="btn-primary" onClick={saveSettings} disabled={savingSettings || !settingsLoaded}>
+                  {savingSettings ? '저장 중...' : '저장'}
+                </button>
+              </div>
+            </div>
+        )}
+
         {/* 관리자 등록/수정 모달 */}
         {adminModal && (
             <Modal
@@ -361,8 +481,8 @@ export default function AdminPage() {
                 <div>
                   <label className="label">수업 요일</label>
                   <div className="flex gap-1.5">
-                    {DOW_LABELS.filter((_, i) => i !== 1).map((d, idx) => {
-                      const actualDow = [0, 2, 3, 4, 5, 6][idx]
+                    {DOW_LABELS.map((d, actualDow) => {
+                      if (closedDays.includes(actualDow)) return null
                       return (
                           <button key={actualDow} type="button" onClick={() => setClassDow(actualDow)}
                                   className={`flex-1 py-2 rounded-lg text-sm border transition-colors ${
@@ -375,7 +495,9 @@ export default function AdminPage() {
                       )
                     })}
                   </div>
-                  <p className="text-xs text-gray-400 mt-1">월요일은 휴무입니다.</p>
+                  {closedDays.length > 0 && (
+                      <p className="text-xs text-gray-400 mt-1">{closedDaysLabel(closedDays)}은 휴무입니다.</p>
+                  )}
                 </div>
                 <div className="flex gap-2 justify-end pt-1">
                   <button className="btn-secondary" onClick={() => setClassModal(false)}>취소</button>

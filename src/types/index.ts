@@ -32,6 +32,7 @@ export interface Schedule {
   scheduled_time?: string | null
   f_homework: boolean
   f_retest: boolean
+  is_late?: boolean
   required_minutes: number | null
   done_minutes?: number
   deadline_date: string | null

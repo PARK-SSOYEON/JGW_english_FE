@@ -26,7 +26,7 @@ export default function RetestPage() {
     const [showExpired, setShowExpired] = useState(false)
     const toast = useToast()
     const { isSuper } = useAuth()
-    const { season } = useSeason()
+    const { season, loading: seasonLoading } = useSeason()
 
     const today = new Date()
     const todayDow = today.getDay()
@@ -53,10 +53,12 @@ export default function RetestPage() {
         } catch {}
     }
 
+    // 시즌을 다 불러온 뒤에만 조회 (시즌 없이 먼저 보낸 요청이 늦게 도착해 전체 반이 보이는 문제 방지)
     useEffect(() => {
+        if (seasonLoading) return
         fetchSchedules()
         fetchClasses()
-    }, [season])
+    }, [season, seasonLoading])
 
     const completeRetest = async (id: number) => {
         try {

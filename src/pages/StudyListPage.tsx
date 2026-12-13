@@ -23,7 +23,7 @@ export default function StudyListPage() {
   const [tab, setTab] = useState<MainTab>('logs')
   const toast = useToast()
   const { isSuper } = useAuth()
-  const { season } = useSeason()
+  const { season, loading: seasonLoading } = useSeason()
 
   // ── 자습 기록 탭
   const [logViewMode, setLogViewMode] = useState<LogViewMode>('date')
@@ -104,19 +104,22 @@ export default function StudyListPage() {
     }
   }
 
+  // 시즌을 다 불러온 뒤에만 조회 (시즌 없이 먼저 보낸 요청이 늦게 도착해 전체 반이 보이는 문제 방지)
   useEffect(() => {
+    if (seasonLoading) return
     if (tab === 'logs') {
       if (logViewMode === 'date') fetchLogs()
       else fetchAllLogs()
     }
-  }, [date, tab, logViewMode, season])
+  }, [date, tab, logViewMode, season, seasonLoading])
 
   useEffect(() => {
+    if (seasonLoading) return
     if (tab === 'targets') {
       fetchTargets()
       fetchClasses()
     }
-  }, [tab, season])
+  }, [tab, season, seasonLoading])
 
   const prevDay = () => setDate(format(addDays(parseISO(date), -1), 'yyyy-MM-dd'))
   const nextDay = () => setDate(format(addDays(parseISO(date),  1), 'yyyy-MM-dd'))
